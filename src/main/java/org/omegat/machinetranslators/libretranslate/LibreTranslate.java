@@ -106,12 +106,13 @@ public class LibreTranslate extends BaseCachedTranslate {
 
     @Override
     protected String translate(Language sLang, Language tLang, String text) throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
         Map<String, String> params = new TreeMap<>();
         params.put("q", text);
         params.put("source", sLang.getLanguageCode().toLowerCase());
         params.put("target", tLang.getLanguageCode().toLowerCase());
         Map<String, String> headers = new TreeMap<>();
-        String v = HttpConnectionUtils.post(serverUrl, params, headers);
+        String v = HttpConnectionUtils.postJSON(serverUrl, mapper.writeValueAsString(params), headers);
         String tr = getJsonResults(v);
         if (tr == null) {
             return null;

@@ -1,7 +1,5 @@
 package org.omegat.machinetranslators.libretranslate;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.omegat.core.TestCore;
 import org.omegat.util.Language;
 import org.omegat.util.Preferences;
@@ -12,9 +10,6 @@ import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import org.junit.Assert;
 import org.junit.Rule;
 import org.junit.Test;
-
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -44,28 +39,21 @@ public class LibreTranslateTest extends TestCore {
 
     @Test
     public void testResponse() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
         Preferences.setPreference(LibreTranslate.ALLOW_LIBRE_TRANSLATE, true);
-        String sourceText = "Hello, how are you today?";
-        String encoded = URLEncoder.encode(sourceText, StandardCharsets.UTF_8);
-        JsonNode json = mapper.readTree("{\n  \"translatedText\": \n      \"Hola, ¿cómo estás hoy?\"\n}");
+        String request = "{\"source\":\"en\",\"target\":\"es\",\"q\":\"Hello, how are you today?\"}";
+        String response = "{\"translatedText\":\"Hola, ¿cómo estás hoy?\"}";
 
         WireMock.stubFor(WireMock.post(WireMock.anyUrl())
-                .withHeader("Content-Type", WireMock.equalTo("application/x-www-form-urlencoded"))
-                .withRequestBody(WireMock.and(
-                        WireMock.containing("q=" + encoded),
-                        WireMock.containing("source=en"),
-                        WireMock.containing("target=es")
-                ))
+                .withRequestBody(WireMock.equalToJson(request))
                 .willReturn(WireMock.aResponse()
                         .withStatus(200)
-                        .withHeader("Content-Type", "application/json;charset=UTF-8")
-                        .withJsonBody(json)));
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(response)));
 
         int port = wireMockRule.port();
         String url = String.format("http://localhost:%d/translate", port);
         LibreTranslate translator = new LibreTranslate(url);
-        String result = translator.translate(new Language("en"), new Language("es"), sourceText);
+        String result = translator.translate(new Language("en"), new Language("es"), "Hello, how are you today?");
         assertEquals("Hola, ¿cómo estás hoy?", result);
     }
 }
